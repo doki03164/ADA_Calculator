@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ADA 借貸質押收益計算器 Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --primary-hover: #60a5fa;
+            --bg-dark: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top left, #1e1b4b, #0f172a 40%, #000000);
+            color: var(--text-main);
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .calculator-container {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 24px;
+            padding: 40px;
+            width: 100%;
+            max-width: 480px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255,255,255,0.1);
+            animation: fadeIn 0.8s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 26px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 0.5px;
+        }
+        .header p {
+            color: var(--text-muted);
+            font-size: 14px;
+            margin-top: 8px;
+        }
+        .input-group {
+            margin-bottom: 20px;
+            position: relative;
+        }
+        .input-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+        .input-wrapper {
+            position: relative;
+        }
+        .input-wrapper input {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 14px 16px;
+            color: #fff;
+            font-size: 16px;
+            font-family: 'Inter', sans-serif;
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+        }
+        .input-wrapper input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+            background: rgba(15, 23, 42, 0.8);
+        }
+        .input-wrapper .suffix {
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 14px;
+            pointer-events: none;
+        }
+        .row {
+            display: flex;
+            gap: 16px;
+        }
+        .row .input-group {
+            flex: 1;
+        }
+        .divider {
+            height: 1px;
+            background: rgba(255,255,255,0.1);
+            margin: 30px 0;
+        }
+        .results {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+        .result-row .value {
+            font-weight: 600;
+            color: var(--text-main);
+            font-size: 16px;
+        }
+        .profit-card {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            border-radius: 16px;
+            padding: 24px;
+            text-align: center;
+            margin-top: 10px;
+            transition: all 0.3s ease;
+        }
+        .profit-card.loss {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: rgba(239, 68, 68, 0.2);
+        }
+        .profit-label {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+        .profit-amount {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--success);
+            text-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+        }
+        .profit-card.loss .profit-amount {
+            color: var(--danger);
+            text-shadow: 0 0 20px rgba(239, 68, 68, 0.4);
+        }
+        
+        /* 隱藏數字輸入框的上下箭頭 */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator-container">
+        <div class="header">
+            <h1>ADA 借貸套利計算器</h1>
+            <p>Advanced Yield Calculator</p>
+        </div>
+        
+        <div class="input-group">
+            <label>借入 ADA 總數量</label>
+            <div class="input-wrapper">
+                <input type="number" id="amount" value="10000" min="0" step="any">
+                <span class="suffix">ADA</span>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="input-group">
+                <label>操作天數</label>
+                <div class="input-wrapper">
+                    <input type="number" id="days" value="30" min="1">
+                    <span class="suffix">天</span>
+                </div>
+            </div>
+            <div class="input-group">
+                <label>質押池抽成 (Fee)</label>
+                <div class="input-wrapper">
+                    <input type="number" id="poolFee" value="1.00" min="0" step="any">
+                    <span class="suffix">%</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="input-group">
+                <label>借貸成本 (Borrow APR)</label>
+                <div class="input-wrapper">
+                    <input type="number" id="borrowApr" value="2.24" min="0" step="any">
+                    <span class="suffix">%</span>
+                </div>
+            </div>
+            <div class="input-group">
+                <label>質押報酬 (Reward APR)</label>
+                <div class="input-wrapper">
+                    <input type="number" id="rewardApr" value="3.59" min="0" step="any">
+                    <span class="suffix">%</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="results">
+            <div class="result-row">
+                <span>扣費後真實質押年化</span>
+                <span class="value" id="netStakingApr">0.00%</span>
+            </div>
+            <div class="result-row">
+                <span>年化淨利差 (Spread)</span>
+                <span class="value" id="netSpread">0.00%</span>
+            </div>
+            
+            <div class="profit-card" id="profitCard">
+                <div class="profit-label" id="profitStatus">預估總淨利 (Profit)</div>
+                <div class="profit-amount" id="finalProfit">+ 0.00 ADA</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function calculate() {
+            const getVal = (id) => parseFloat(document.getElementById(id).value) || 0;
+            
+            const amount = getVal('amount');
+            const days = getVal('days');
+            const borrowApr = getVal('borrowApr');
+            const rewardApr = getVal('rewardApr');
+            const poolFee = getVal('poolFee');
+
+            // 計算真實質押率與利差
+            const netStakingApr = rewardApr * (1 - (poolFee / 100));
+            const netSpread = netStakingApr - borrowApr;
+            const profitAda = amount * (netSpread / 100) * (days / 365);
+
+            // 更新顯示
+            document.getElementById('netStakingApr').textContent = netStakingApr.toFixed(3) + '%';
+            
+            const spreadEl = document.getElementById('netSpread');
+            spreadEl.textContent = (netSpread > 0 ? '+' : '') + netSpread.toFixed(3) + '%';
+            spreadEl.style.color = netSpread > 0 ? 'var(--success)' : (netSpread < 0 ? 'var(--danger)' : 'var(--text-main)');
+            
+            const profitCard = document.getElementById('profitCard');
+            const profitStatus = document.getElementById('profitStatus');
+            const finalProfit = document.getElementById('finalProfit');
+
+            if (profitAda > 0) {
+                profitCard.className = 'profit-card';
+                profitStatus.textContent = '✅ 預估總淨利 (Profit)';
+                finalProfit.textContent = '+' + profitAda.toFixed(2) + ' ADA';
+            } else if (profitAda < 0) {
+                profitCard.className = 'profit-card loss';
+                profitStatus.textContent = '❌ 預估虧損 (Loss)';
+                finalProfit.textContent = profitAda.toFixed(2) + ' ADA';
+            } else {
+                profitCard.className = 'profit-card';
+                profitStatus.textContent = '預估總淨利 (Profit)';
+                finalProfit.textContent = '0.00 ADA';
+                spreadEl.style.color = 'var(--text-main)';
+            }
+        }
+        
+        // 綁定輸入事件，達成即時運算
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('input', calculate);
+        });
+        
+        // 初始化計算
+        calculate();
+    </script>
+</body>
+</html>
